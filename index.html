@@ -111,6 +111,19 @@
   .fallback { margin-top: 18px; }
   .fallback textarea { font: 14px/1.5 var(--mono); border: 1px solid var(--line); padding: 12px; }
 
+  /* the board */
+  .board { margin: 44px 0 0; }
+  .board-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 26px; }
+  .board-head h2 { margin: 0; }
+  .board-head .count { font: 700 22px/1 var(--cond); text-transform: uppercase; color: var(--hot); }
+  .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 18px 0 12px; }
+  .grid span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); font: 600 clamp(12px, 2.6vw, 18px)/1 var(--mono); color: var(--text); background: var(--ink2); }
+  .grid span.taken { background: transparent; border-style: dashed; border-color: var(--hair); color: var(--line); }
+  .key { display: flex; gap: 18px; flex-wrap: wrap; margin: 0; }
+  .key i { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; margin-right: 6px; border: 1px solid var(--line); background: var(--ink2); }
+  .key i.t { background: transparent; border-style: dashed; border-color: var(--hair); }
+  .freelist { font: 500 14px/1.7 var(--mono); color: var(--soft); margin: 14px 0 0; word-spacing: 2px; }
+
   /* small print */
   .fine { margin: 20px 0 0; border-top: 1px solid var(--line); }
   details { border-bottom: 1px solid var(--line); }
@@ -170,6 +183,17 @@
 
   <div class="rule"><span class="label">Read this</span><p>Three steps, all required. Pay with your Enler reference, then send your details. Miss a step or the reference and you’re not in the draw.</p></div>
 
+
+  <section class="board" id="board">
+    <div class="board-head">
+      <h2>The 100 numbers</h2>
+      <span class="count" id="boardcount">100 of 100 left</span>
+    </div>
+    <div class="grid" id="grid" aria-label="Draw numbers 1 to 100"></div>
+    <p class="key label"><span><i></i>Available</span><span><i class="t"></i>Taken</span><span id="boardupdated"></span></p>
+    <p class="freelist" id="freelist"></p>
+  </section>
+
   <ol class="steps">
     <li><div>
       <h2>Pay by bank transfer</h2>
@@ -226,7 +250,7 @@
 
     <li><div>
       <h2>Get your numbers</h2>
-      <p class="soft">Once your payment is matched, your unique 6-digit draw numbers are assigned: 1 for £5, 3 for £10. We send them by email, or by text if you didn’t give an email.</p>
+      <p class="soft">Once your payment is matched, your draw numbers are picked at random from the ones still available on the board: 1 for £5, 3 for £10. We send them by email, or by text if you didn’t give an email.</p>
     </div></li>
   </ol>
 
@@ -234,12 +258,12 @@
     <details>
       <summary>How the draw works</summary>
       <ul>
-        <li>Each number is a unique, randomly generated 6-digit number.</li>
+        <li>There are 100 numbers, 1 to 100. Each paid entry gets numbers picked at random from those still available; the board above shows which are left.</li>
         <li>Numbers are only assigned after your payment has been received and matched to your details.</li>
         <li>Entries close at 11:59pm on Sunday 13 December 2026. Payments or details received after that are not entered and will be refunded.</li>
         <li>The winning number is drawn at random on Monday 14 December 2026, and the winner is contacted by phone and email.</li>
         <li>The prize is two tickets to Anto Cacace vs Nick Ball in Belfast. There is no cash alternative.</li>
-        <li>There is no limit on how many numbers you can buy.</li>
+        <li>There is no limit on how many numbers you can buy while numbers are left. Once all 100 are gone, any further payment is refunded.</li>
       </ul>
     </details>
     <details>
@@ -351,6 +375,27 @@
     el.textContent = d > 0 ? `Closes in ${d} day${d === 1 ? "" : "s"}, ${h} hr` : `Closes in ${h} hr ${m} min`;
   }
   tick(); setInterval(tick, 30000);
+</script>
+
+<script>
+(function () {
+  var grid = document.getElementById("grid");
+  function draw(taken, updated) {
+    var t = {}; taken.forEach(function (n) { t[n] = 1; });
+    var free = [], html = "";
+    for (var n = 1; n <= 100; n++) {
+      html += '<span' + (t[n] ? ' class="taken" title="Taken"' : ' title="Available"') + '>' + n + '</span>';
+      if (!t[n]) free.push(n);
+    }
+    grid.innerHTML = html;
+    document.getElementById("boardcount").textContent = free.length ? free.length + " of 100 left" : "All 100 gone";
+    document.getElementById("freelist").textContent = free.length ? "Available: " + free.join(", ") : "";
+    if (updated) document.getElementById("boardupdated").textContent = "Updated " + updated;
+  }
+  draw([]);
+  fetch("board.json", { cache: "no-store" }).then(function (r) { return r.json(); })
+    .then(function (b) { draw(b.taken || [], b.updated); }).catch(function () {});
+})();
 </script>
 </body>
 </html>
